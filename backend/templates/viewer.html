@@ -1,0 +1,2034 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>3D Room Viewer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body { margin:0; font-family: Arial; background:#0b0b0b; color:#fff; overflow:hidden; }
+    #topbar {
+  padding: 8px 10px;
+  display: flex;
+  flex-wrap: wrap;   /* 🔥 allows wrapping on mobile */
+  gap: 6px;
+  align-items: center;
+  background: #111;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+}
+button, select {
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+select {
+  max-width: 120px;
+}
+    button { padding:8px 14px; border:none; border-radius:8px; cursor:pointer; }
+    select {
+      padding:8px 10px; border-radius:8px; border:1px solid #333;
+      background:#0e0e0e; color:#fff;
+    }
+    #msg { opacity:0.95; max-width: 900px; }
+    #canvasWrap {
+  position: fixed;
+  top: 64px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+@media (max-width: 600px) {
+  #canvasWrap {
+    top: 36vh;
+    bottom: 0;
+  }
+}
+    .group { display:flex; gap:8px; align-items:center; padding:6px 8px; border:1px solid #222; border-radius:10px; background:#0d0d0d; }
+    .label { font-size:12px; opacity:0.85; }
+
+    #editPanel{
+      position: fixed;
+      right: 18px;
+      top: 92px;
+      width: 390px;
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: rgba(12,12,12,0.95);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 12px;
+      z-index: 60;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    #editPanel.hidden { display:none; }
+    #editPanel::-webkit-scrollbar { width: 10px; }
+    #editPanel::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 10px; }
+    #editPanel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 10px; }
+    #editPanel::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.28); }
+
+    #editPanel h3 {
+      margin: 0 0 10px 0;
+      font-size: 14px;
+      font-weight: 700;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+    }
+    .titleBtns { display:flex; gap:8px; align-items:center; }
+    .iconBtn { padding: 8px 10px; border-radius: 10px; background:#1b1b1b; color:#fff; }
+
+    .sectionTitle { font-size:12px; opacity:0.85; margin: 10px 0 6px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .thumb { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); cursor:pointer; background:#0b0b0b; }
+
+    canvas { display:block; }
+    @media (max-width: 600px) {
+
+  #topbar {
+    gap: 4px;
+    padding: 6px;
+  }
+
+  button, select {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+
+  #modelResults {
+    top: 140px;
+    max-width: 160px;
+  }
+}
+#modelPanel {
+  position: fixed;
+  left: 18px;
+  top: 140px;
+  width: 320px;
+  max-height: 420px;
+  overflow-y: auto;
+  background: rgba(12,12,12,0.95);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 14px;
+  padding: 12px;
+  z-index: 55;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+}
+
+@media (max-width: 600px) {
+  #modelPanel {
+    left: 8px;
+    right: 8px;
+    top: 170px;
+    width: auto;
+    max-height: 180px;
+    padding: 8px;
+  }
+}
+.toolbar-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  #topbar {
+    max-height: 35vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    align-items: flex-start;
+  }
+
+  .toolbar-group {
+    width: 100%;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+  }
+
+  button, select {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+
+  #modelPanel {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    top: auto;
+    bottom: 8px;
+    max-height: 25vh;
+  }
+
+  #canvasWrap {
+    top: 35vh;
+  }
+}
+
+    #arPicker {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #arPickerBox {
+      width: min(420px, 95vw);
+      max-height: 80vh;
+      overflow-y: auto;
+      background: #111;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+
+    #arPickerTitle {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    #arPickerList {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .arPickItem {
+      width: 100%;
+      text-align: left;
+      background: #1a1a1a;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+    }
+
+    .arPickItem:hover {
+      background: #232323;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="topbar">
+    <button onclick="location.href='/create_room_page'">Back</button>
+
+    <div class="group toolbar-group">
+      <span class="label">Surface:</span>
+      <select id="wallSel">
+        <option value="left">Left</option>
+        <option value="right">Right</option>
+        <option value="back" selected>Back</option>
+        <option value="front">Front</option>
+        <option value="ceiling">Ceiling</option>
+        <option value="floor">Floor</option>
+      </select>
+
+      <span class="label">Room Images:</span>
+      <select id="imgSel"><option value="">(loading...)</option></select>
+
+      <button id="applyWallBtn">Apply</button>
+      <button id="smartPaintBtn">Smart Paint</button>
+      <button id="clearWallBtn">Clear</button>
+      <div class="group">
+  <button id="generateAiBtn" style="
+    background: linear-gradient(135deg, #6a5cff, #8f44fd);
+    color: #fff;
+    font-weight: 700;
+  ">
+    Generate by AI
+  </button>
+  <button id="viewArBtn" style="
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #fff;
+  font-weight: 700;
+">
+  View in AR
+</button>
+  <span id="aiStatus" class="label" style="max-width:220px;">AI design not started</span>
+</div>
+    </div>
+
+<div class="group toolbar-group">
+  <span class="label">Room:</span>
+  <select id="roomSel">
+    <option value="living">living</option>
+    <option value="kitchen">kitchen</option>
+    <option value="bedroom">bedroom</option>
+  </select>
+
+  <span class="label">Type:</span>
+  <select id="catSel"><option value="">(loading...)</option></select>
+
+  <select id="modelSel" style="display:none;">
+    <option value="">(select model)</option>
+  </select>
+
+  <button id="addModelBtn">Add Selected Model</button>
+</div>
+   <div id="modelPanel">
+  <h3 style="margin:0 0 10px 0; font-size:14px;">Model Results</h3>
+  <div id="modelGrid" class="grid"></div>
+</div>
+
+    <div class="group toolbar-group">
+      <span class="label">User:</span>
+      <span>{{ username }}</span>
+      <button onclick="location.href='/logout'">Logout</button>
+    </div>
+
+    <div class="group toolbar-group">
+      <span class="label">Project:</span>
+      <span>{{ room.room_name }}</span>
+      <span class="label">{{ room.width_ft }}ft × {{ room.length_ft }}ft × {{ room.height_ft }}ft</span>
+    </div>
+
+    <div id="msg">Loading viewer...</div>
+  </div>
+
+  <div id="editPanel">
+    <h3>
+      <span id="panelTitle">Edit: back</span>
+      <span class="titleBtns">
+        <button id="refreshBtn" class="iconBtn" title="Refresh designs/tiles">↻</button>
+        <button id="closePanelBtn" class="iconBtn" title="Hide panel">✕</button>
+      </span>
+    </h3>
+
+    <div class="sectionTitle">Color (applies to selected surface)</div>
+
+    <div style="margin-bottom:10px;">
+      <input type="color" id="realColorPicker" value="#6a4a39" style="width:100%; height:45px; border:none; border-radius:10px; cursor:pointer;">
+    </div>
+
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <input type="color" id="gradColor1" value="#6a4a39" style="flex:1; height:40px; border:none; border-radius:8px;">
+      <input type="color" id="gradColor2" value="#2f221b" style="flex:1; height:40px; border:none; border-radius:8px;">
+    </div>
+
+    <div style="display:flex; gap:8px;">
+      <button id="applyGradient">Apply Gradient</button>
+      <button id="applyMixed">Apply Mixed Paint</button>
+    </div>
+
+    <hr style="margin:12px 0; opacity:0.2;">
+
+    <div class="sectionTitle">
+      <span>Ceiling designs (applies ONLY to ceiling)</span>
+      <select id="styleSel">
+        <option>Modern</option>
+        <option>Luxury</option>
+        <option>Minimal</option>
+        <option>Classic</option>
+        <option>Scandinavian</option>
+        <option>Industrial</option>
+      </select>
+    </div>
+    <div class="grid" id="designGrid"></div>
+
+    <div class="sectionTitle">
+      <span>Floor tiles (applies ONLY to floor)</span>
+      <select id="tileSel">
+        <option value="marble">Marble</option>
+        <option value="wood">Wood</option>
+        <option value="granite">Granite</option>
+        <option value="terrazzo">Terrazzo</option>
+        <option value="concrete">Concrete</option>
+        <option value="ceramic">Ceramic</option>
+        <option value="stone">Stone</option>
+      </select>
+    </div>
+    <div class="grid" id="tilesGrid"></div>
+  </div>
+
+  <div id="canvasWrap"></div>
+    <div id="arPicker" style="display:none;">
+    <div id="arPickerBox">
+      <div id="arPickerTitle">Choose model for AR</div>
+      <div id="arPickerList"></div>
+      <button id="closeArPickerBtn">Close</button>
+    </div>
+  </div>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+  import * as THREE from "three";
+  import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+  import { TransformControls } from "three/addons/controls/TransformControls.js";
+
+  const ROOM_W = {{ room.width_ft|tojson }};
+  const ROOM_H = {{ room.height_ft|tojson }};
+  const ROOM_D = {{ room.length_ft|tojson }};
+
+  const roomSurfaceFiles = {{ surfaces|tojson }};
+  const roomId = {{ room.id|tojson }};
+
+  const surfaceTypeToViewerKey = {
+    back_wall: "back",
+    front_wall: "front",
+    left_wall: "left",
+    right_wall: "right",
+    ceiling: "ceiling",
+    floor: "floor"
+  };
+
+  const msg = document.getElementById("msg");
+  const canvasWrap = document.getElementById("canvasWrap");
+  const arPicker = document.getElementById("arPicker");
+  const arPickerList = document.getElementById("arPickerList");
+  const closeArPickerBtn = document.getElementById("closeArPickerBtn");
+
+  function showArPicker() {
+    if (arPicker) arPicker.style.display = "flex";
+  }
+
+  function hideArPicker() {
+    if (arPicker) arPicker.style.display = "none";
+  }
+
+  function getArDisplayName(item, index) {
+    return item.category
+      ? `${index + 1}. ${item.category}`
+      : `${index + 1}. Model`;
+  }
+
+  if (closeArPickerBtn) {
+    closeArPickerBtn.addEventListener("click", hideArPicker);
+  }
+
+  const generateAiBtn = document.getElementById("generateAiBtn");
+  const aiStatus = document.getElementById("aiStatus");
+
+  const wallSel = document.getElementById("wallSel");
+  const imgSel = document.getElementById("imgSel");
+  const applyWallBtn = document.getElementById("applyWallBtn");
+  const smartPaintBtn = document.getElementById("smartPaintBtn");
+  const clearWallBtn = document.getElementById("clearWallBtn");
+
+  const editPanel = document.getElementById("editPanel");
+  const panelTitle = document.getElementById("panelTitle");
+  const closePanelBtn = document.getElementById("closePanelBtn");
+  const refreshBtn = document.getElementById("refreshBtn");
+
+  const styleSel = document.getElementById("styleSel");
+  const designGrid = document.getElementById("designGrid");
+  const tileSel = document.getElementById("tileSel");
+  const tilesGrid = document.getElementById("tilesGrid");
+
+  const roomSel = document.getElementById("roomSel");
+  const catSel = document.getElementById("catSel");
+  const modelSel = document.getElementById("modelSel");
+  const modelGrid = document.getElementById("modelGrid");
+  const addModelBtn = document.getElementById("addModelBtn");
+
+  let selectedRemoteModelId = "";
+  let currentAiPreset = null;
+  let placedSceneItems = [];
+  let currentSelectedModelUrl = "";
+
+  const realColorPicker = document.getElementById("realColorPicker");
+  const gradColor1 = document.getElementById("gradColor1");
+  const gradColor2 = document.getElementById("gradColor2");
+  const applyGradient = document.getElementById("applyGradient");
+  const applyMixed = document.getElementById("applyMixed");
+  const viewArBtn = document.getElementById("viewArBtn");
+
+  function setMsg(t) {
+    msg.textContent = t;
+  }
+
+  function showPanel() {
+    editPanel.classList.remove("hidden");
+  }
+
+  function hidePanel() {
+    editPanel.classList.add("hidden");
+  }
+
+  closePanelBtn.addEventListener("click", () => {
+    hidePanel();
+    setMsg("Panel hidden. Click any wall/floor/ceiling to open.");
+  });
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b0b0b);
+
+  const topbarHeight = window.innerWidth < 600 ? Math.round(window.innerHeight * 0.36) : 64;
+  const W = window.innerWidth;
+  const H = Math.max(1, window.innerHeight - topbarHeight);
+
+  const camera = new THREE.PerspectiveCamera(92, W / H, 0.05, 500);
+  camera.position.set(0, Math.max(1.45, ROOM_H * 0.45), Math.max(2.75, ROOM_D * 0.35));
+  camera.rotation.order = "YXZ";
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  canvasWrap.appendChild(renderer.domElement);
+
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
+  keyLight.position.set(3, 5, 3);
+  scene.add(keyLight);
+
+  const ambient = new THREE.AmbientLight(0xffffff, 0.75);
+  scene.add(ambient);
+
+  const texLoader = new THREE.TextureLoader();
+  texLoader.setCrossOrigin("anonymous");
+
+  function wallMat(color) {
+    return new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.95,
+      metalness: 0.0,
+      side: THREE.DoubleSide
+    });
+  }
+
+  const mats = {
+    left: wallMat(0x1a1a1a),
+    right: wallMat(0x1a1a1a),
+    back: wallMat(0x1a1a1a),
+    front: wallMat(0x1a1a1a),
+    ceiling: wallMat(0x111111),
+    floor: wallMat(0x222222),
+  };
+
+  const roomGroup = new THREE.Group();
+  scene.add(roomGroup);
+
+  const surfaceMeshes = {};
+function buildRoom() {
+  roomGroup.clear();
+
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(ROOM_W, ROOM_D),
+    mats.floor
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = 0;
+  floor.userData.surfaceKey = "floor";
+  roomGroup.add(floor);
+  surfaceMeshes.floor = floor;
+
+  const ceiling = new THREE.Mesh(
+    new THREE.PlaneGeometry(ROOM_W, ROOM_D),
+    mats.ceiling
+  );
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = ROOM_H;
+  ceiling.userData.surfaceKey = "ceiling";
+  roomGroup.add(ceiling);
+  surfaceMeshes.ceiling = ceiling;
+
+  const back = new THREE.Mesh(
+    new THREE.PlaneGeometry(ROOM_W, ROOM_H),
+    mats.back
+  );
+  back.position.set(0, ROOM_H / 2, -ROOM_D / 2);
+  back.userData.surfaceKey = "back";
+  roomGroup.add(back);
+  surfaceMeshes.back = back;
+
+  const front = new THREE.Mesh(
+    new THREE.PlaneGeometry(ROOM_W, ROOM_H),
+    mats.front
+  );
+  front.rotation.y = Math.PI;
+  front.position.set(0, ROOM_H / 2, ROOM_D / 2);
+  front.userData.surfaceKey = "front";
+  roomGroup.add(front);
+  surfaceMeshes.front = front;
+
+  const left = new THREE.Mesh(
+    new THREE.PlaneGeometry(ROOM_D, ROOM_H),
+    mats.left
+  );
+  left.rotation.y = Math.PI / 2;
+  left.position.set(-ROOM_W / 2, ROOM_H / 2, 0);
+  left.userData.surfaceKey = "left";
+  roomGroup.add(left);
+  surfaceMeshes.left = left;
+
+  const right = new THREE.Mesh(
+    new THREE.PlaneGeometry(ROOM_D, ROOM_H),
+    mats.right
+  );
+  right.rotation.y = -Math.PI / 2;
+  right.position.set(ROOM_W / 2, ROOM_H / 2, 0);
+  right.userData.surfaceKey = "right";
+  roomGroup.add(right);
+  surfaceMeshes.right = right;
+}
+
+buildRoom();
+
+function loadTextureNoRepeat(url, onDone) {
+  texLoader.load(
+    url,
+    (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.repeat.set(1, 1);
+      tex.offset.set(0, 0);
+      onDone(tex);
+    },
+    undefined,
+    () => onDone(null)
+  );
+}
+
+function applyTexture(surface, urlOrFile, isUrl = false) {
+  if (!mats[surface]) return;
+
+  if (!urlOrFile) {
+    mats[surface].map = null;
+    mats[surface].color.setHex(
+      surface === "floor" ? 0x222222 :
+      surface === "ceiling" ? 0x111111 :
+      0x1a1a1a
+    );
+    mats[surface].needsUpdate = true;
+    setMsg(`Cleared ${surface}`);
+    return;
+  }
+
+  const url = isUrl
+    ? `${urlOrFile}${urlOrFile.includes("?") ? "&" : "?"}cb=${Date.now()}`
+    : `/uploads/${encodeURIComponent(urlOrFile)}?cb=${Date.now()}`;
+
+  setMsg("Loading texture...");
+  loadTextureNoRepeat(url, (tex) => {
+    if (!tex) {
+      setMsg(`❌ Failed to load texture for ${surface}`);
+      return;
+    }
+
+    mats[surface].map = tex;
+    mats[surface].color.setHex(0xffffff);
+    mats[surface].needsUpdate = true;
+    setMsg(`✅ Applied to ${surface}`);
+  });
+}
+function applyTextureAsync(surface, urlOrFile, isUrl = false) {
+  return new Promise((resolve) => {
+    if (!mats[surface]) {
+      resolve(false);
+      return;
+    }
+
+    if (!urlOrFile) {
+      mats[surface].map = null;
+      mats[surface].color.setHex(
+        surface === "floor" ? 0x222222 :
+        surface === "ceiling" ? 0x111111 :
+        0x1a1a1a
+      );
+      mats[surface].needsUpdate = true;
+      resolve(true);
+      return;
+    }
+
+    const url = isUrl
+      ? `${urlOrFile}${urlOrFile.includes("?") ? "&" : "?"}cb=${Date.now()}`
+      : `/uploads/${encodeURIComponent(urlOrFile)}?cb=${Date.now()}`;
+
+    loadTextureNoRepeat(url, (tex) => {
+      if (!tex) {
+        resolve(false);
+        return;
+      }
+
+      mats[surface].map = tex;
+      mats[surface].color.setHex(0xffffff);
+      mats[surface].needsUpdate = true;
+      resolve(true);
+    });
+  });
+}
+// Auto-apply room textures from backend
+for (const surfaceType in roomSurfaceFiles) {
+  const viewerSurface = surfaceTypeToViewerKey[surfaceType];
+  const file = roomSurfaceFiles[surfaceType];
+
+  if (viewerSurface && file) {
+    applyTexture(viewerSurface, file, false);
+  }
+}
+
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+let yaw = camera.rotation.y;
+let pitch = camera.rotation.x;
+const ROT_SPEED = 0.0035;
+
+renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault());
+
+renderer.domElement.addEventListener("mousedown", (e) => {
+  if (tControls && tControls.dragging) return;
+  if (e.button === 0) {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+  }
+});
+
+window.addEventListener("mouseup", () => {
+  dragging = false;
+});
+
+window.addEventListener("mousemove", (e) => {
+  if (!dragging) return;
+
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX;
+  lastY = e.clientY;
+
+  yaw -= dx * ROT_SPEED;
+  pitch -= dy * ROT_SPEED;
+
+  const maxPitch = Math.PI / 2 - 0.05;
+  pitch = Math.max(-maxPitch, Math.min(maxPitch, pitch));
+
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+});
+
+renderer.domElement.addEventListener("wheel", (e) => {
+  e.preventDefault();
+
+  const dir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation).normalize();
+  const step = (e.deltaY > 0 ? 1 : -1) * 0.35;
+  camera.position.add(dir.multiplyScalar(step));
+
+  camera.position.x = Math.min(ROOM_W / 2 - 0.2, Math.max(-ROOM_W / 2 + 0.2, camera.position.x));
+  camera.position.y = Math.min(ROOM_H - 0.2, Math.max(0.3, camera.position.y));
+  camera.position.z = Math.min(ROOM_D / 2 - 0.2, Math.max(-ROOM_D / 2 + 0.2, camera.position.z));
+}, { passive: false });
+
+const tControls = new TransformControls(camera, renderer.domElement);
+tControls.setMode("translate");
+tControls.setSpace("world");
+scene.add(tControls);
+
+tControls.addEventListener("dragging-changed", () => {
+  dragging = false;
+});
+
+tControls.addEventListener("objectChange", () => {
+  rebuildPlacedSceneItemsFromObjects();
+});
+
+const raycaster = new THREE.Raycaster();
+const mouseNDC = new THREE.Vector2();
+const draggableObjects = [];
+let selectedObj = null;
+
+function getMouseNDC(ev) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  const x = ev.clientX - rect.left;
+  const y = ev.clientY - rect.top;
+  mouseNDC.x = (x / rect.width) * 2 - 1;
+  mouseNDC.y = -(y / rect.height) * 2 + 1;
+}
+
+function selectObjectFromHit(obj) {
+  let cur = obj;
+  while (cur && cur.parent && !draggableObjects.includes(cur)) {
+    cur = cur.parent;
+  }
+
+  if (!cur || !draggableObjects.includes(cur)) return;
+
+  selectedObj = cur;
+  tControls.attach(selectedObj);
+  setMsg("✅ Selected model. Drag gizmo to move. Press T=move, R=rotate, S=scale, Del=delete.");
+}
+
+renderer.domElement.addEventListener("dblclick", (e) => {
+  getMouseNDC(e);
+  raycaster.setFromCamera(mouseNDC, camera);
+  const hits = raycaster.intersectObjects(draggableObjects, true);
+
+  if (hits.length) {
+    selectObjectFromHit(hits[0].object);
+  } else {
+    selectedObj = null;
+    tControls.detach();
+    setMsg("Unselected.");
+  }
+});
+    window.addEventListener("keydown", (e) => {
+  if (!selectedObj) return;
+
+  if (e.key === "t" || e.key === "T") tControls.setMode("translate");
+  if (e.key === "r" || e.key === "R") tControls.setMode("rotate");
+  if (e.key === "s" || e.key === "S") tControls.setMode("scale");
+
+  if (e.key === "Delete" || e.key === "Backspace") {
+    roomGroup.remove(selectedObj);
+
+    const idx = draggableObjects.indexOf(selectedObj);
+    if (idx >= 0) draggableObjects.splice(idx, 1);
+
+    tControls.detach();
+    selectedObj = null;
+
+    rebuildPlacedSceneItemsFromObjects();
+    setMsg("🗑️ Deleted selected model.");
+  }
+});
+
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.onload = () => resolve(im);
+    im.onerror = reject;
+    im.src = url;
+  });
+}
+
+async function smartPaintSurface(surface, filename, mode = "solid") {
+  if (!filename) {
+    setMsg("Select a room image first.");
+    return;
+  }
+
+  const imgUrl = `/uploads/${encodeURIComponent(filename)}?cb=${Date.now()}`;
+  const maskUrl = `/api/wall_mask?file=${encodeURIComponent(filename)}&force=1&cb=${Date.now()}`;
+
+  setMsg("⏳ Creating mask + applying paint...");
+
+  try {
+    const [baseImg, maskImg] = await Promise.all([
+      loadImage(imgUrl),
+      loadImage(maskUrl)
+    ]);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = baseImg.width;
+    canvas.height = baseImg.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(baseImg, 0, 0);
+
+    const paintCanvas = document.createElement("canvas");
+    paintCanvas.width = baseImg.width;
+    paintCanvas.height = baseImg.height;
+    const pctx = paintCanvas.getContext("2d");
+
+    if (mode === "gradient") {
+      const g = pctx.createLinearGradient(0, 0, 0, paintCanvas.height);
+      g.addColorStop(0, gradColor1.value);
+      g.addColorStop(1, gradColor2.value);
+      pctx.fillStyle = g;
+    } else {
+      pctx.fillStyle = realColorPicker.value;
+    }
+
+    pctx.fillRect(0, 0, paintCanvas.width, paintCanvas.height);
+
+    pctx.globalCompositeOperation = "destination-in";
+    pctx.drawImage(maskImg, 0, 0, paintCanvas.width, paintCanvas.height);
+    pctx.globalCompositeOperation = "source-over";
+
+    ctx.globalAlpha = 0.88;
+    ctx.drawImage(paintCanvas, 0, 0);
+    ctx.globalAlpha = 1.0;
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.needsUpdate = true;
+
+    mats[surface].map = tex;
+    mats[surface].color.setHex(0xffffff);
+    mats[surface].needsUpdate = true;
+
+    setMsg(`✅ Smart Paint applied to ${surface}`);
+  } catch (e) {
+    console.error(`Smart Paint failed for ${surface}:`, e);
+    setMsg(`❌ Smart Paint failed for ${surface}. Check /api/wall_mask.`);
+  }
+}
+
+applyWallBtn.onclick = () => applyTexture(wallSel.value, imgSel.value, false);
+smartPaintBtn.onclick = () => smartPaintSurface(wallSel.value, imgSel.value, "solid");
+clearWallBtn.onclick = () => applyTexture(wallSel.value, "", false);
+
+function loadRoomSurfaceDropdown() {
+  imgSel.innerHTML = "";
+  imgSel.appendChild(new Option("(select room image)", ""));
+
+  const labels = {
+    back_wall: "Back Wall",
+    front_wall: "Front Wall",
+    left_wall: "Left Wall",
+    right_wall: "Right Wall",
+    ceiling: "Ceiling",
+    floor: "Floor"
+  };
+
+  for (const surfaceType in roomSurfaceFiles) {
+    const file = roomSurfaceFiles[surfaceType];
+    if (!file) continue;
+    imgSel.appendChild(new Option(labels[surfaceType] || surfaceType, file));
+  }
+
+  if (imgSel.options.length > 1) {
+    imgSel.selectedIndex = 1;
+  } else {
+    imgSel.appendChild(new Option("(no room images found)", ""));
+  }
+}
+loadRoomSurfaceDropdown();
+
+function updatePanelTitle() {
+  panelTitle.textContent = "Edit: " + wallSel.value;
+}
+wallSel.addEventListener("change", updatePanelTitle);
+updatePanelTitle();
+
+const raycasterSurface = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+function openPanelForSurface(surfaceKey) {
+  wallSel.value = surfaceKey;
+  updatePanelTitle();
+  showPanel();
+  setMsg("Selected surface: " + surfaceKey);
+}
+
+renderer.domElement.addEventListener("click", (e) => {
+  if (!editPanel.classList.contains("hidden")) {
+    const rectP = editPanel.getBoundingClientRect();
+    if (
+      e.clientX >= rectP.left &&
+      e.clientX <= rectP.right &&
+      e.clientY >= rectP.top &&
+      e.clientY <= rectP.bottom
+    ) {
+      return;
+    }
+  }
+
+  if (tControls && tControls.dragging) return;
+
+  const rect = renderer.domElement.getBoundingClientRect();
+  const cx = e.clientX - rect.left;
+  const cy = e.clientY - rect.top;
+  mouse.x = (cx / rect.width) * 2 - 1;
+  mouse.y = -(cy / rect.height) * 2 + 1;
+
+  raycasterSurface.setFromCamera(mouse, camera);
+  const hit = raycasterSurface.intersectObjects(Object.values(surfaceMeshes), false)[0];
+
+  if (hit && hit.object && hit.object.userData.surfaceKey) {
+    openPanelForSurface(hit.object.userData.surfaceKey);
+  }
+});
+
+realColorPicker.addEventListener("input", () => {
+  const surface = wallSel.value;
+  mats[surface].map = null;
+  mats[surface].color.set(realColorPicker.value);
+  mats[surface].needsUpdate = true;
+  setMsg("Color applied to " + surface);
+});
+
+function createGradientTexture(c1, c2) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+
+  const ctx = c.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, c1);
+  g.addColorStop(1, c2);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+applyGradient.onclick = () => {
+  const surface = wallSel.value;
+  mats[surface].map = createGradientTexture(gradColor1.value, gradColor2.value);
+  mats[surface].color.set("#ffffff");
+  mats[surface].needsUpdate = true;
+  setMsg("Gradient applied to " + surface);
+};
+
+    function createMixedPaintTexture(c1, c2) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+
+  const ctx = c.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, c1);
+  g.addColorStop(1, c2);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+
+  const img = ctx.getImageData(0, 0, 512, 512);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const noise = (Math.random() - 0.5) * 18;
+    img.data[i] += noise;
+    img.data[i + 1] += noise;
+    img.data[i + 2] += noise;
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+applyMixed.onclick = () => {
+  const surface = wallSel.value;
+  mats[surface].map = createMixedPaintTexture(gradColor1.value, gradColor2.value);
+  mats[surface].color.set("#ffffff");
+  mats[surface].needsUpdate = true;
+  setMsg("Mixed paint applied to " + surface);
+};
+
+function applySolidColorToWalls(color) {
+  ["left", "right", "back", "front"].forEach(surface => {
+    mats[surface].map = null;
+    mats[surface].color.set(color);
+    mats[surface].needsUpdate = true;
+  });
+}
+
+function applyGradientToWalls(c1, c2) {
+  ["left", "right", "back", "front"].forEach(surface => {
+    mats[surface].map = createGradientTexture(c1, c2);
+    mats[surface].color.set("#ffffff");
+    mats[surface].needsUpdate = true;
+  });
+}
+
+function getThemePreferences(themeName) {
+  const prefs = {
+    modern_warm: {
+      floorPreferred: ["wood", "oak", "warm", "beige", "light"],
+      ceilingPreferred: ["modern", "led", "tray", "gypsum", "warm"]
+    },
+    modern_luxury: {
+      floorPreferred: ["marble", "polished", "white", "luxury", "slab"],
+      ceilingPreferred: ["luxury", "chandelier", "designer", "premium", "false ceiling"]
+    },
+    minimal_bright: {
+      floorPreferred: ["white", "marble", "light", "clean", "minimal"],
+      ceilingPreferred: ["minimal", "simple", "modern", "clean", "led"]
+    },
+    earthy_modern: {
+      floorPreferred: ["wood", "oak", "brown", "warm", "natural"],
+      ceilingPreferred: ["modern", "wood", "slat", "warm", "led"]
+    }
+  };
+
+  return prefs[themeName] || {
+    floorPreferred: ["marble", "wood", "light"],
+    ceilingPreferred: ["modern", "led", "ceiling"]
+  };
+}
+
+function scoreItemByKeywords(item, keywords) {
+  const text = (
+    (item.photographer || "") + " " +
+    (item.thumb || "") + " " +
+    (item.full || "")
+  ).toLowerCase();
+
+  let score = 0;
+  for (const word of keywords) {
+    if (text.includes(word.toLowerCase())) score += 1;
+  }
+  return score;
+}
+
+function pickBestItem(items, keywords) {
+  if (!items || !items.length) return null;
+
+  const scored = items.map(item => ({
+    item,
+    score: scoreItemByKeywords(item, keywords)
+  }));
+
+  scored.sort((a, b) => b.score - a.score);
+
+  const topItems = scored.slice(0, 3).map(x => x.item);
+  if (!topItems.length) return items[0];
+
+  const randomIndex = Math.floor(Math.random() * topItems.length);
+  return topItems[randomIndex];
+}
+
+async function loadFloorMaterial(material, themeName = "") {
+  try {
+    const res = await fetch(`/api/floor_tiles?material=${encodeURIComponent(material)}&per_page=8&page=1`);
+    const data = await res.json();
+    const items = data.items || [];
+
+    if (!items.length) {
+      setMsg("No floor tile found for AI preset.");
+      return false;
+    }
+
+    const filteredItems = items.filter(it => {
+      const text = (
+        (it.photographer || "") + " " +
+        (it.thumb || "") + " " +
+        (it.full || "")
+      ).toLowerCase();
+
+      const goodWords = [
+        "floor", "tile", "marble", "wood", "granite",
+        "terrazzo", "ceramic", "stone", "texture", "surface"
+      ];
+
+      const badWords = [
+        "sofa", "chair", "table", "bed", "lamp", "plant",
+        "living room", "bedroom", "kitchen", "bathroom",
+        "person", "wall", "ceiling", "door", "window", "stairs"
+      ];
+
+      return goodWords.some(w => text.includes(w)) &&
+             !badWords.some(w => text.includes(w));
+    });
+
+    const prefs = getThemePreferences(themeName);
+    const usableItems = filteredItems.length ? filteredItems : items;
+    const bestItem = pickBestItem(usableItems, prefs.floorPreferred) || usableItems[0];
+
+    console.log("AI floor picked:", bestItem);
+
+    if (!bestItem || !bestItem.full) {
+      setMsg("No usable floor image found for AI preset.");
+      return false;
+    }
+
+    const ok = await applyTextureAsync("floor", prox(bestItem.full), true);
+    if (!ok) {
+      setMsg("❌ Failed to apply AI floor material.");
+      return false;
+    }
+
+    return true;
+  } catch (e) {
+    console.error("loadFloorMaterial error:", e);
+    setMsg("❌ Failed to load AI floor material.");
+    return false;
+  }
+}
+
+async function loadCeilingStyle(style, themeName = "") {
+  let mappedStyle = style;
+
+  if (style === "false_ceiling" || style === "simple") {
+    mappedStyle = "modern";
+  }
+
+  try {
+    const res = await fetch(`/api/ceiling_designs?style=${encodeURIComponent(mappedStyle)}&per_page=8&page=1`);
+    const data = await res.json();
+    const items = data.items || [];
+
+    if (!items.length) {
+      setMsg("No ceiling design found for AI preset.");
+      return false;
+    }
+
+    const filteredItems = items.filter(it => {
+      const text = (
+        (it.photographer || "") + " " +
+        (it.thumb || "") + " " +
+        (it.full || "")
+      ).toLowerCase();
+
+      const goodWords = [
+        "ceiling", "false ceiling", "modern ceiling",
+        "luxury ceiling", "tray ceiling", "gypsum",
+        "led ceiling", "designer ceiling"
+      ];
+
+      const badWords = [
+        "sofa", "chair", "table", "bed", "lamp", "plant",
+        "living room", "bedroom", "kitchen", "bathroom",
+        "person", "floor", "tile", "door", "window", "stairs"
+      ];
+
+      return goodWords.some(w => text.includes(w)) &&
+             !badWords.some(w => text.includes(w));
+    });
+
+    const prefs = getThemePreferences(themeName);
+    const usableItems = filteredItems.length ? filteredItems : items;
+    const bestItem = pickBestItem(usableItems, prefs.ceilingPreferred) || usableItems[0];
+
+    console.log("AI ceiling picked:", bestItem);
+
+    if (!bestItem || !bestItem.full) {
+      setMsg("No usable ceiling image found for AI preset.");
+      return false;
+    }
+
+    const ok = await applyTextureAsync("ceiling", prox(bestItem.full), true);
+    if (!ok) {
+      setMsg("❌ Failed to apply AI ceiling style.");
+      return false;
+    }
+
+    return true;
+  } catch (e) {
+    console.error("loadCeilingStyle error:", e);
+    setMsg("❌ Failed to load AI ceiling style.");
+    return false;
+  }
+}
+
+function prox(url) {
+  return `/proxy_image?url=${encodeURIComponent(url)}`;
+}
+
+async function loadCeilingDesigns() {
+  designGrid.innerHTML = "";
+  const style = styleSel.value.toLowerCase();
+
+  try {
+    const res = await fetch(`/api/ceiling_designs?style=${encodeURIComponent(style)}&per_page=9&page=1`);
+    const data = await res.json();
+    const items = data.items || [];
+
+    let appended = 0;
+
+    items.forEach(it => {
+      const checkText = (
+        (it.photographer || "") + " " +
+        (it.thumb || "") + " " +
+        (it.full || "")
+      ).toLowerCase();
+
+      const badWords = [
+        "fake", "news", "gaming", "computer", "monitor", "desktop", "screen",
+        "poster", "text", "logo", "door", "window", "stairs", "hallway",
+        "bathroom", "bedroom", "kitchen", "sofa", "chair", "table", "tv"
+      ];
+
+      if (badWords.some(word => checkText.includes(word))) return;
+
+      const img = document.createElement("img");
+      img.className = "thumb";
+      img.src = prox(it.thumb);
+      img.title = it.photographer || "";
+      img.onclick = () => applyTexture("ceiling", prox(it.full), true);
+      designGrid.appendChild(img);
+      appended += 1;
+    });
+
+    if (!items.length) {
+      setMsg("No ceiling designs returned. Check PEXELS_API_KEY.");
+    } else if (!appended) {
+      setMsg("No suitable ceiling designs found after filtering.");
+    }
+  } catch (e) {
+    console.error("loadCeilingDesigns error:", e);
+    setMsg("❌ Ceiling designs failed. Check PEXELS_API_KEY.");
+  }
+}
+
+async function loadFloorTiles() {
+  tilesGrid.innerHTML = "";
+  const material = tileSel.value;
+
+  try {
+    const res = await fetch(`/api/floor_tiles?material=${encodeURIComponent(material)}&per_page=9&page=1`);
+    const data = await res.json();
+    const items = data.items || [];
+
+    let appended = 0;
+
+    items.forEach(it => {
+      const text = (
+        (it.photographer || "") + " " +
+        (it.thumb || "") + " " +
+        (it.full || "")
+      ).toLowerCase();
+
+      const badWords = [
+        "sofa", "chair", "table", "bed", "tv", "lamp", "plant",
+        "living room", "bedroom", "kitchen", "bathroom",
+        "door", "window", "stairs", "person"
+      ];
+
+      if (badWords.some(w => text.includes(w))) return;
+
+      const img = document.createElement("img");
+      img.className = "thumb";
+      img.src = prox(it.thumb);
+      img.onclick = () => applyTexture("floor", prox(it.full), true);
+      tilesGrid.appendChild(img);
+      appended += 1;
+    });
+
+    if (!items.length) {
+      setMsg("No tiles returned. Try another material.");
+    } else if (!appended) {
+      setMsg("No suitable floor tiles found after filtering.");
+    }
+  } catch (e) {
+    console.error("loadFloorTiles error:", e);
+    setMsg("❌ Tiles failed. Check PEXELS_API_KEY.");
+  }
+}
+
+styleSel.addEventListener("change", loadCeilingDesigns);
+tileSel.addEventListener("change", loadFloorTiles);
+refreshBtn.addEventListener("click", async () => {
+  await loadCeilingDesigns();
+  await loadFloorTiles();
+});
+
+await loadCeilingDesigns();
+await loadFloorTiles();
+
+function inferTypeFromUrl(url) {
+  const n = (url || "").toLowerCase();
+  if (n.includes("sofa") || n.includes("couch")) return "sofa";
+  if (n.includes("bed")) return "bed";
+  if (n.includes("dining")) return "dining_table";
+  if (n.includes("table")) return "table";
+  if (n.includes("tv")) return "tv";
+  if (n.includes("fridge") || n.includes("refrigerator")) return "fridge";
+  if (n.includes("stove") || n.includes("oven")) return "stove";
+  if (n.includes("sink")) return "sink";
+  if (n.includes("chair")) return "chair";
+  if (n.includes("lamp") || n.includes("light")) return "lamp";
+  if (n.includes("wardrobe") || n.includes("dresser") || n.includes("dressing")) return "dresser";
+  return "other";
+}
+
+function smartPlacement(type) {
+  const margin = 3.0;
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+  const backZ = -ROOM_D / 2 + margin;
+  const leftX = -ROOM_W / 2 + margin;
+  const rightX = ROOM_W / 2 - margin;
+
+  let x = 0, y = 0, z = 0, rotY = 0;
+
+  switch (type) {
+    case "sofa":
+      x = 0;
+      y = 0;
+      z = backZ + 4;
+      rotY = 0;
+      break;
+
+    case "table":
+      x = 0;
+      y = 0;
+      z = backZ + 12;
+      rotY = 0;
+      break;
+
+    case "lamp":
+      x = rightX - 2;
+      y = 0;
+      z = backZ + 4;
+      rotY = 0;
+      break;
+
+    case "plant":
+      x = leftX + 2;
+      y = 0;
+      z = backZ + 4;
+      rotY = 0;
+      break;
+
+    case "chair":
+      x = rightX - 1.5;
+      y = 0;
+      z = backZ + 10;
+      rotY = -Math.PI / 2;
+      break;
+
+    case "bed":
+      x = 0;
+      y = 0;
+      z = backZ + 5;
+      rotY = 0;
+      break;
+
+    default: {
+      const fwd = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation).normalize();
+      const pos = camera.position.clone().add(fwd.multiplyScalar(8));
+      x = pos.x;
+      y = 0;
+      z = pos.z;
+      rotY = 0;
+      break;
+    }
+  }
+
+  x = clamp(x, -ROOM_W / 2 + margin, ROOM_W / 2 - margin);
+  z = clamp(z, -ROOM_D / 2 + margin, ROOM_D / 2 - margin);
+
+  return { x, y, z, rotY };
+}
+
+const defaultCategories = {
+  living: ["sofa", "table", "lamp", "chair", "tv", "shelf", "plant"],
+  kitchen: ["table", "chair", "lamp", "shelf"],
+  bedroom: ["bed", "table", "lamp", "chair", "shelf", "plant"]
+};
+
+let remoteModels = [];
+
+function fillCategories(room) {
+  catSel.innerHTML = "";
+  catSel.appendChild(new Option("(select type)", ""));
+  const cats = defaultCategories[room] || [];
+  cats.forEach(cat => catSel.appendChild(new Option(cat, cat)));
+}
+
+async function fillModels(room, cat) {
+  modelSel.innerHTML = "";
+  modelSel.appendChild(new Option("(select model)", ""));
+  remoteModels = [];
+  modelGrid.innerHTML = "";
+
+  if (!cat) return;
+
+  try {
+    const res = await fetch(`/api/local_models?room=${encodeURIComponent(room)}&type=${encodeURIComponent(cat)}`);
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to load local models");
+    }
+
+    remoteModels = data.items || [];
+
+    remoteModels.forEach(item => {
+      modelSel.appendChild(new Option(item.name, item.id));
+    });
+
+    renderModelCards(remoteModels);
+
+    if (!remoteModels.length) {
+      modelSel.appendChild(new Option("(no local models found)", ""));
+      modelGrid.innerHTML = "<div style='opacity:0.7;'>No matching GLB+image pairs found</div>";
+    }
+  } catch (e) {
+    console.error("Local model load error:", e);
+    modelSel.appendChild(new Option("(failed to load local models)", ""));
+    modelGrid.innerHTML = `<div style='opacity:0.7;'>${e.message}</div>`;
+  }
+}
+
+function renderModelCards(items) {
+  modelGrid.innerHTML = "";
+
+  if (!items || !items.length) {
+    modelGrid.innerHTML = "<div style='opacity:0.7;'>No models found</div>";
+    return;
+  }
+
+  items.forEach(item => {
+    const card = document.createElement("div");
+    card.style.border = "1px solid rgba(255,255,255,0.12)";
+    card.style.borderRadius = "10px";
+    card.style.padding = "8px";
+    card.style.background = "#151515";
+    card.style.cursor = "pointer";
+
+    const img = document.createElement("img");
+    img.src = item.preview + "?cb=" + Date.now();
+    img.alt = item.name;
+    img.style.width = "100%";
+    img.style.height = "120px";
+    img.style.objectFit = "cover";
+    img.style.borderRadius = "8px";
+    img.style.marginBottom = "6px";
+    img.onerror = () => {
+      console.log("Image failed:", item.preview);
+    };
+
+    const title = document.createElement("div");
+    title.textContent = item.name;
+    title.style.fontSize = "13px";
+
+    card.appendChild(img);
+    card.appendChild(title);
+
+    card.onclick = () => {
+      selectedRemoteModelId = item.id;
+      currentSelectedModelUrl = item.model_url;
+
+      document.querySelectorAll("#modelGrid > div").forEach(el => {
+        el.style.outline = "none";
+      });
+
+      card.style.outline = "2px solid #4caf50";
+      setMsg("Selected: " + item.name);
+    };
+
+    modelGrid.appendChild(card);
+  });
+}
+
+fillCategories(roomSel.value);
+await fillModels(roomSel.value, "");
+
+roomSel.addEventListener("change", async () => {
+  fillCategories(roomSel.value);
+  await fillModels(roomSel.value, "");
+});
+
+catSel.addEventListener("change", async () => {
+  await fillModels(roomSel.value, catSel.value);
+});
+
+const gltfLoader = new GLTFLoader();
+
+function getFallbackModelUrl(room, category) {
+  const fallbackMap = {
+    living: {
+      sofa: "/static/models/living/sofa.glb",
+      table: "/static/models/living/table.glb",
+      lamp: "/static/models/living/lamp.glb",
+      chair: "/static/models/living/sofa.glb",
+      tv: "/static/models/living/table.glb",
+      shelf: "/static/models/living/table.glb",
+      plant: "/static/models/living/lamp.glb"
+    },
+    kitchen: {
+      table: "/static/models/kitchen/table.glb",
+      chair: "/static/models/kitchen/table.glb",
+      lamp: "/static/models/kitchen/table.glb",
+      shelf: "/static/models/kitchen/table.glb"
+    },
+    bedroom: {
+      bed: "/static/models/bedroom/sofa.glb",
+      table: "/static/models/bedroom/sofa.glb",
+      lamp: "/static/models/bedroom/sofa.glb",
+      chair: "/static/models/bedroom/sofa.glb",
+      shelf: "/static/models/bedroom/sofa.glb",
+      plant: "/static/models/bedroom/sofa.glb"
+    }
+  };
+
+  return fallbackMap?.[room]?.[category] || "/static/models/living/sofa.glb";
+}
+// 🔥 simple scale function (keep OUTSIDE onclick)
+function getModelScale(room, category) {
+  const categoryScaleMap = {
+    sofa: 2.5,
+    table: 2,
+    lamp: 2,
+    bed: 3,
+    chair: 2,
+    tv: 2,
+    shelf: 2,
+    plant: 2
+  };
+
+  return categoryScaleMap[category] || 2;
+}
+
+function removeAiPlacedModels() {
+  const toRemove = draggableObjects.filter(obj => obj.userData && obj.userData.isAiPlaced);
+
+  toRemove.forEach(obj => {
+    roomGroup.remove(obj);
+  });
+
+  for (let i = draggableObjects.length - 1; i >= 0; i--) {
+    if (draggableObjects[i].userData && draggableObjects[i].userData.isAiPlaced) {
+      draggableObjects.splice(i, 1);
+    }
+  }
+
+  if (selectedObj && selectedObj.userData && selectedObj.userData.isAiPlaced) {
+    selectedObj = null;
+    tControls.detach();
+  }
+
+  clearPlacedSceneItemsByAi();
+}
+
+function getThemeModelKeywords(themeName) {
+  const themeMap = {
+    modern_warm: ["modern", "warm", "wood", "beige", "oak", "soft"],
+    modern_luxury: ["luxury", "modern", "premium", "marble", "elegant", "gold"],
+    minimal_bright: ["minimal", "white", "clean", "light", "simple"],
+    earthy_modern: ["wood", "earth", "brown", "natural", "modern"],
+    soft_luxury: ["luxury", "soft", "cream", "premium", "elegant"],
+    cool_modern: ["modern", "cool", "grey", "gray", "white", "clean"]
+  };
+
+  return themeMap[themeName] || ["modern", "clean"];
+}
+
+function scoreModelItem(item, keywords) {
+  const text = ((item.name || "") + " " + (item.id || "") + " " + (item.model_url || "")).toLowerCase();
+
+  let score = 0;
+  for (const word of keywords) {
+    if (text.includes(word.toLowerCase())) score += 1;
+  }
+  return score;
+}
+
+function pickBestModelForTheme(items, themeName) {
+  if (!items || !items.length) return null;
+
+  const keywords = getThemeModelKeywords(themeName);
+
+  const scored = items.map(item => ({
+    item,
+    score: scoreModelItem(item, keywords)
+  }));
+
+  scored.sort((a, b) => b.score - a.score);
+
+  const top = scored.slice(0, Math.min(2, scored.length)).map(x => x.item);
+  const idx = Math.floor(Math.random() * top.length);
+  return top[idx];
+}
+
+function getRoomFolderFromPreset(preset) {
+  if (!preset || !preset.room_type) return roomSel.value || "living";
+
+  if (preset.room_type === "living_room") return "living";
+  if (preset.room_type === "bedroom") return "bedroom";
+  if (preset.room_type === "kitchen") return "kitchen";
+
+  return roomSel.value || "living";
+}
+
+async function fetchLocalModelsForCategory(room, category) {
+  try {
+    const res = await fetch(`/api/local_models?room=${encodeURIComponent(room)}&type=${encodeURIComponent(category)}`);
+    const data = await res.json();
+
+    if (!res.ok) {
+      console.error("Model API error:", data);
+      return [];
+    }
+
+    return data.items || [];
+  } catch (e) {
+    console.error("Failed fetching local models:", e);
+    return [];
+  }
+}
+
+function fitModelToCategory(root, category) {
+  const box = new THREE.Box3().setFromObject(root);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+
+  const maxDim = Math.max(size.x, size.y, size.z);
+
+  const targetMap = {
+    sofa: 8,
+    table: 4,
+    lamp: 5,
+    plant: 4,
+    chair: 4,
+    bed: 9
+  };
+
+  const target = targetMap[category] || 5;
+
+  if (maxDim > 0) {
+    const scale = target / maxDim;
+    root.scale.setScalar(scale);
+  }
+}
+
+function clearPlacedSceneItemsByAi() {
+  placedSceneItems = placedSceneItems.filter(item => !item.isAiPlaced);
+}
+
+function registerPlacedSceneItem({ model_url, category, root, isAiPlaced = false }) {
+  placedSceneItems.push({
+    model_url,
+    category,
+    position: {
+      x: root.position.x,
+      y: root.position.y,
+      z: root.position.z
+    },
+    rotation: {
+      x: root.rotation.x,
+      y: root.rotation.y,
+      z: root.rotation.z
+    },
+    scale: {
+      x: root.scale.x,
+      y: root.scale.y,
+      z: root.scale.z
+    },
+    isAiPlaced
+  });
+}
+
+function rebuildPlacedSceneItemsFromObjects() {
+  placedSceneItems = draggableObjects.map(obj => ({
+    model_url: obj.userData?.modelUrl || "",
+    category: obj.userData?.aiCategory || obj.userData?.category || "other",
+    position: {
+      x: obj.position.x,
+      y: obj.position.y,
+      z: obj.position.z
+    },
+    rotation: {
+      x: obj.rotation.x,
+      y: obj.rotation.y,
+      z: obj.rotation.z
+    },
+    scale: {
+      x: obj.scale.x,
+      y: obj.scale.y,
+      z: obj.scale.z
+    },
+    isAiPlaced: !!obj.userData?.isAiPlaced
+  })).filter(item => item.model_url);
+}
+
+async function addAiModel(category, preset) {
+  const room = getRoomFolderFromPreset(preset);
+  const items = await fetchLocalModelsForCategory(room, category);
+
+  if (!items.length) {
+    console.log(`No local models found for ${room}/${category}`);
+    return false;
+  }
+
+  const chosen = pickBestModelForTheme(items, preset.theme_name || "");
+  if (!chosen) return false;
+
+  currentSelectedModelUrl = chosen.model_url;
+
+  return new Promise((resolve) => {
+    gltfLoader.load(chosen.model_url, (gltf) => {
+      const root = gltf.scene;
+
+      const placementType = category;
+      const p = smartPlacement(placementType);
+
+      root.position.set(p.x, p.y, p.z);
+      root.rotation.y = p.rotY;
+
+      fitModelToCategory(root, category);
+
+      const box = new THREE.Box3().setFromObject(root);
+      const minY = box.min.y;
+      root.position.y -= minY;
+
+      root.userData.isAiPlaced = true;
+      root.userData.aiCategory = category;
+      root.userData.aiTheme = preset.theme_name || "";
+      root.userData.modelUrl = chosen.model_url;
+      root.userData.category = category;
+
+      roomGroup.add(root);
+      draggableObjects.push(root);
+
+      registerPlacedSceneItem({
+        model_url: chosen.model_url,
+        category,
+        root,
+        isAiPlaced: true
+      });
+
+      resolve(true);
+    }, undefined, (err) => {
+      console.error(`Failed loading AI model ${category}:`, err);
+      resolve(false);
+    });
+  });
+}
+
+async function autoPlaceFurnitureForPreset(preset) {
+  if (!preset || !preset.furniture || !preset.furniture.length) {
+    console.warn("No furniture found in preset");
+    return;
+  }
+
+  removeAiPlacedModels();
+
+  const furnitureOrder = preset.furniture;
+
+  for (const category of furnitureOrder) {
+    try {
+      const ok = await addAiModel(category, preset);
+      if (!ok) {
+        console.warn(`Skipping furniture category: ${category}`);
+      }
+    } catch (err) {
+      console.error(`Error placing furniture category ${category}:`, err);
+    }
+  }
+}
+
+addModelBtn.onclick = () => {
+  const selectedModelId = selectedRemoteModelId;
+  if (!selectedModelId) return setMsg("Select a model first.");
+
+  const room = roomSel.value;
+  const category = catSel.value;
+
+  const chosen = remoteModels.find(m => m.id === selectedModelId);
+  if (!chosen) return setMsg("Selected model not found.");
+
+  const modelUrl = chosen.model_url;
+
+  setMsg("Loading model...");
+
+  gltfLoader.load(modelUrl, (gltf) => {
+    const root = gltf.scene;
+
+    const type = category || inferTypeFromUrl(modelUrl);
+    const p = smartPlacement(type);
+
+    root.position.set(p.x, p.y, p.z);
+    root.rotation.y = p.rotY;
+
+    const scaleValue = getModelScale(room, category);
+    root.scale.set(scaleValue, scaleValue, scaleValue);
+
+    root.userData.modelUrl = modelUrl;
+    root.userData.category = category;
+    root.userData.isAiPlaced = false;
+
+    roomGroup.add(root);
+    draggableObjects.push(root);
+
+    registerPlacedSceneItem({
+      model_url: modelUrl,
+      category,
+      root,
+      isAiPlaced: false
+    });
+
+    selectedObj = root;
+    tControls.attach(selectedObj);
+
+    setMsg(`✅ ${chosen.name} added.`);
+  }, undefined, (err) => {
+    console.error(err);
+    setMsg("❌ Model load failed.");
+  });
+};
+
+window.addEventListener("resize", () => {
+  const ww = window.innerWidth;
+  const hh = Math.max(1, window.innerHeight - topbarHeight);
+  camera.aspect = ww / hh;
+  camera.updateProjectionMatrix();
+  renderer.setSize(ww, hh);
+});
+
+function animate() {
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+
+generateAiBtn.addEventListener("click", async () => {
+  try {
+    generateAiBtn.disabled = true;
+    aiStatus.textContent = "Generating AI preset...";
+    setMsg("⏳ Generating AI room design...");
+
+    const res = await fetch(`/generate-ai-design?cb=${Date.now()}&r=${Math.random()}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        room_id: roomId
+      })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      aiStatus.textContent = data.error || "AI generation failed";
+      setMsg("❌ " + (data.error || "AI generation failed."));
+      return;
+    }
+
+    const preset = data.preset;
+    currentAiPreset = preset;
+
+    console.log("AI preset:", preset);
+
+    aiStatus.textContent = "Applying AI design...";
+    setMsg("🎨 Applying " + preset.style + " design...");
+
+    try {
+      realColorPicker.value = preset.wall_color || "#6a4a39";
+      gradColor1.value = preset.gradient_1 || "#6a4a39";
+      gradColor2.value = preset.gradient_2 || "#2f221b";
+
+      const wallSurfaceMap = {
+        back: roomSurfaceFiles.back_wall,
+        front: roomSurfaceFiles.front_wall,
+        left: roomSurfaceFiles.left_wall,
+        right: roomSurfaceFiles.right_wall
+      };
+
+      for (const surface of ["back", "front", "left", "right"]) {
+        const filename = wallSurfaceMap[surface];
+        if (!filename) {
+          console.warn(`Skipping ${surface} wall: no uploaded image`);
+          continue;
+        }
+
+        if (preset.wall_mode === "solid") {
+          await smartPaintSurface(surface, filename, "solid");
+        } else {
+          await smartPaintSurface(surface, filename, "gradient");
+        }
+      }
+
+      console.log("✅ Walls applied");
+    } catch (err) {
+      console.error("Wall apply failed:", err);
+    }
+
+    try {
+      if (preset.floor_material) {
+        await loadFloorMaterial(preset.floor_material, preset.theme_name || "");
+      } else {
+        console.warn("No floor_material in preset");
+      }
+      console.log("✅ Floor applied");
+    } catch (err) {
+      console.error("Floor apply failed:", err);
+    }
+
+    try {
+      if (preset.ceiling_style) {
+        await loadCeilingStyle(preset.ceiling_style, preset.theme_name || "");
+      } else {
+        console.warn("No ceiling_style in preset");
+      }
+      console.log("✅ Ceiling applied");
+    } catch (err) {
+      console.error("Ceiling apply failed:", err);
+    }
+
+    try {
+      if (preset.furniture && preset.furniture.length) {
+        await autoPlaceFurnitureForPreset(preset);
+      } else {
+        console.warn("No furniture in preset");
+      }
+      console.log("✅ Furniture applied");
+    } catch (err) {
+      console.error("Furniture apply failed:", err);
+    }
+
+    aiStatus.textContent = "AI design applied ✔";
+    setMsg("✨ AI design applied successfully!");
+  } catch (err) {
+    console.error("Generate AI main error:", err);
+    aiStatus.textContent = "Something went wrong";
+    setMsg("❌ Failed to apply AI design.");
+  } finally {
+    generateAiBtn.disabled = false;
+  }
+});
+
+viewArBtn.addEventListener("click", () => {
+  rebuildPlacedSceneItemsFromObjects();
+
+  if (!placedSceneItems.length) {
+    if (!currentSelectedModelUrl) {
+      setMsg("Select or add a model first for AR view.");
+      return;
+    }
+
+    const arUrl = `/ar_viewer?model_url=${encodeURIComponent(currentSelectedModelUrl)}`;
+    window.open(arUrl, "_blank");
+    return;
+  }
+
+  if (placedSceneItems.length === 1) {
+    const onlyModelUrl = placedSceneItems[0].model_url;
+
+    if (!onlyModelUrl) {
+      setMsg("No valid model found for AR view.");
+      return;
+    }
+
+    const arUrl = `/ar_viewer?model_url=${encodeURIComponent(onlyModelUrl)}`;
+    window.open(arUrl, "_blank");
+    return;
+  }
+
+  arPickerList.innerHTML = "";
+
+  placedSceneItems.forEach((item, index) => {
+    if (!item.model_url) return;
+
+    const btn = document.createElement("button");
+    btn.className = "arPickItem";
+    btn.textContent = getArDisplayName(item, index);
+
+    btn.addEventListener("click", () => {
+      hideArPicker();
+      const arUrl = `/ar_viewer?model_url=${encodeURIComponent(item.model_url)}`;
+      window.open(arUrl, "_blank");
+    });
+
+    arPickerList.appendChild(btn);
+  });
+
+  if (!arPickerList.children.length) {
+    setMsg("No valid models available for AR.");
+    return;
+  }
+
+  showArPicker();
+});
+
+setMsg("✅ Ready. Room project loaded with real dimensions and uploaded surfaces.");
+</script>
+</body>
+</html>

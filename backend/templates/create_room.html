@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Create Room</title>
+</head>
+<body>
+
+<h2>Create Room Project</h2>
+
+<form method="POST" action="/create_room">
+
+Room Name:<br>
+<input type="text" name="room_name" required><br><br>
+
+Length (ft):<br>
+<input type="number" name="length" step="0.1" required><br><br>
+
+Width (ft):<br>
+<input type="number" name="width" step="0.1" required><br><br>
+
+Height (ft):<br>
+<input type="number" name="height" step="0.1" required><br><br>
+
+<button type="submit">Create Room</button>
+
+</form>
+
+</body>
+</html>

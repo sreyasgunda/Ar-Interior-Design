@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Upload Room Surfaces</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #111;
+      color: white;
+      padding: 30px;
+      margin: 0;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+    .box {
+      background: #1b1b1b;
+      padding: 24px;
+      border-radius: 14px;
+      max-width: 700px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.35);
+    }
+    h2, h3 {
+      margin-top: 0;
+    }
+    .surface-row {
+      margin-bottom: 16px;
+      padding: 12px;
+      border: 1px solid #333;
+      border-radius: 10px;
+      background: #151515;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+    input[type="file"] {
+      width: 100%;
+      color: white;
+    }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #2196f3;
+      color: white;
+      font-size: 15px;
+      margin-top: 12px;
+    }
+    .info {
+      margin-bottom: 20px;
+      color: #ccc;
+      line-height: 1.6;
+    }
+    .small {
+      color: #aaa;
+      font-size: 14px;
+    }
+    a, .linkbtn {
+      color: #90caf9;
+      text-decoration: none;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+    .secondary {
+      background: #444;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div>
+      <h2>Upload Room Surfaces</h2>
+      <div class="small">User: <b>{{ username }}</b></div>
+    </div>
+    <div class="actions">
+      <button class="secondary" onclick="location.href='/create_room_page'">Back</button>
+      <button class="secondary" onclick="location.href='/logout'">Logout</button>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Room: {{ room.room_name }}</h3>
+    <div class="info">
+      Dimensions:
+      <b>{{ room.length_ft }} ft</b> ×
+      <b>{{ room.width_ft }} ft</b> ×
+      <b>{{ room.height_ft }} ft</b>
+      <br>
+      Upload the six room images below. You can upload all now, or upload some and update later.
+    </div>
+
+    <form action="/upload_surface/{{ room.id }}" method="POST" enctype="multipart/form-data">
+
+      <div class="surface-row">
+        <label>Back Wall</label>
+        <input type="file" name="back_wall" accept=".jpg,.jpeg,.png,.webp">
+      </div>
+
+      <div class="surface-row">
+        <label>Left Wall</label>
+        <input type="file" name="left_wall" accept=".jpg,.jpeg,.png,.webp">
+      </div>
+
+      <div class="surface-row">
+        <label>Right Wall</label>
+        <input type="file" name="right_wall" accept=".jpg,.jpeg,.png,.webp">
+      </div>
+
+      <div class="surface-row">
+        <label>Front Wall</label>
+        <input type="file" name="front_wall" accept=".jpg,.jpeg,.png,.webp">
+      </div>
+
+      <div class="surface-row">
+        <label>Ceiling</label>
+        <input type="file" name="ceiling" accept=".jpg,.jpeg,.png,.webp">
+      </div>
+
+      <div class="surface-row">
+        <label>Floor</label>
+        <input type="file" name="floor" accept=".jpg,.jpeg,.png,.webp">
+      </div>
+
+      <div class="actions">
+        <button type="submit">Upload Surfaces & Open Viewer</button>
+        <button type="button" class="secondary" onclick="location.href='/viewer?room_id={{ room.id }}'">
+          Skip for now & Open Viewer
+        </button>
+      </div>
+    </form>
+  </div>
+
+</body>
+</html>

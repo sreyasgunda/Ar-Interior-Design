@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Register - AI Interior Design</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #111;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .box {
+      background: #1b1b1b;
+      padding: 30px;
+      border-radius: 14px;
+      width: 360px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.35);
+    }
+    h2 { margin-top: 0; text-align: center; }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0 14px;
+      border-radius: 8px;
+      border: 1px solid #444;
+      box-sizing: border-box;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #2196f3;
+      color: white;
+      font-size: 16px;
+    }
+    .error {
+      color: #ff7b7b;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .link {
+      text-align: center;
+      margin-top: 14px;
+    }
+    a { color: #90caf9; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Register</h2>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/register">
+      <label>Username</label>
+      <input type="text" name="username" required>
+
+      <label>Email</label>
+      <input type="email" name="email" required>
+
+      <label>Password</label>
+      <input type="password" name="password" required>
+
+      <button type="submit">Create Account</button>
+    </form>
+
+    <div class="link">
+      Already have an account? <a href="/login">Login</a>
+    </div>
+  </div>
+</body>
+</html>

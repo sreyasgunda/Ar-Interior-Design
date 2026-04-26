@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>AR Viewer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      background: #0b0b0b;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #111;
+      gap: 10px;
+    }
+    .info {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+    .btns {
+      display: flex;
+      gap: 10px;
+    }
+    model-viewer {
+      width: 100vw;
+      height: calc(100vh - 64px);
+      background: #0b0b0b;
+    }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="info">AR Viewer</div>
+    <div class="btns">
+      <button id="openARBtn">Open AR</button>
+      <button onclick="history.back()">Back</button>
+    </div>
+  </div>
+
+  <model-viewer
+    id="mv"
+    src="{{ model_url }}"
+    ar
+    ar-modes="scene-viewer webxr"
+    camera-controls
+    auto-rotate
+    shadow-intensity="1"
+    exposure="1"
+    environment-image="neutral"
+    style="background-color:#0b0b0b;">
+  </model-viewer>
+
+  <script>
+    const mv = document.getElementById("mv");
+    const openARBtn = document.getElementById("openARBtn");
+
+    openARBtn.addEventListener("click", async () => {
+      try {
+        await mv.activateAR();
+      } catch (e) {
+        alert("AR could not be opened on this device/browser.");
+        console.error(e);
+      }
+    });
+  </script>
+</body>
+</html>

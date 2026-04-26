@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AI Interior Design</title>
+  <style>
+    body { font-family: Arial; padding: 30px; }
+    button { padding: 8px 14px; margin-left: 6px; cursor:pointer; }
+    #status { margin-top: 15px; font-weight: bold; white-space: pre-line; }
+    .topbar {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <h1>AI Interior Design Generator</h1>
+    <div>
+      <span>Welcome, <b>{{ username }}</b></span>
+      <button onclick="location.href='/logout'">Logout</button>
+    </div>
+  </div>
+
+  <input type="file" id="imageInput" multiple accept=".jpg,.jpeg,.png,.webp">
+  <button onclick="uploadImage()">Upload Image(s)</button>
+  <button onclick="location.href='/viewer'">Open 3D Viewer</button>
+
+  <p id="status"></p>
+
+  <script>
+    async function uploadImage() {
+      const input = document.getElementById("imageInput");
+      const files = input.files;
+
+      if (!files || files.length === 0) {
+        document.getElementById("status").innerText = "Please choose image(s) first!";
+        return;
+      }
+
+      const formData = new FormData();
+      for (const file of files) {
+        formData.append("image", file);
+      }
+
+      document.getElementById("status").innerText = "Uploading...";
+
+      try {
+        const res = await fetch("/upload", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          let msg = data.message || "Uploaded successfully!";
+          if (data.files && data.files.length) {
+            msg += "\n\nUploaded files:\n";
+            msg += data.files.map(f => "• " + f.original_filename).join("\n");
+          }
+          document.getElementById("status").innerText = msg;
+          input.value = "";
+        } else {
+          document.getElementById("status").innerText = "Upload failed: " + (data.error || "Unknown error");
+        }
+
+      } catch (err) {
+        console.error(err);
+        document.getElementById("status").innerText = "Upload error: " + err.message;
+      }
+    }
+  </script>
+
+</body>
+</html>
